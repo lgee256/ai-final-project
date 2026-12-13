@@ -13,6 +13,15 @@ import csv
 import config
 
 
+def 내보내기(합계, 경로="결과.csv"):
+    """분류별 합계를 새 CSV 파일로 저장한다."""
+    with open(경로, "w", encoding="utf-8-sig", newline="") as 파일:
+        쓰기 = csv.writer(파일)
+        쓰기.writerow(["분류", "합계"])
+        for 분류, 값 in sorted(합계.items(), key=lambda 항목: -항목[1]):
+            쓰기.writerow([분류, 값])
+
+
 def 읽기(경로):
     """CSV 파일을 읽어 사전 목록으로 돌려준다."""
     행들 = []
@@ -95,6 +104,8 @@ def 분석하고_출력하기(남김, 설정):
     else:
         print("전체 평균: 분석할 행이 없습니다")
 
+    return 합계
+
 
 def main():
     설정 = config.설정()
@@ -109,7 +120,10 @@ def main():
         sum(버림.values()),
         " · ".join("%s %d" % (k, v) for k, v in 버림.items())))
 
-    분석하고_출력하기(남김, 설정)
+    합계 = 분석하고_출력하기(남김, 설정)
+    결과_경로 = "결과.csv"
+    내보내기(합계, 결과_경로)
+    print("결과를 %s에 저장했습니다." % 결과_경로)
 
 
 if __name__ == "__main__":

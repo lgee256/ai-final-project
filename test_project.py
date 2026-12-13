@@ -1,3 +1,4 @@
+import csv
 from collections import Counter
 
 import config
@@ -95,3 +96,38 @@ def test_study_csv_has_expected_cleaned_rows_and_subject_groups():
         "물리": 15,
         "프로그래밍": 22,
     }
+
+
+def test_export_writes_utf8_csv_sorted_by_total(tmp_path):
+    output_path = tmp_path / "결과.csv"
+
+    main.내보내기({"영어": 120, "수학": 80}, str(output_path))
+
+    with output_path.open(encoding="utf-8-sig", newline="") as output_file:
+        rows = list(csv.reader(output_file))
+    assert rows == [["분류", "합계"], ["영어", "120"], ["수학", "80"]]
+
+
+def test_main_exports_aggregated_results(tmp_path, monkeypatch):
+    input_path = tmp_path / "공부시간.csv"
+    input_path.write_text(
+        "날짜,과목,시간\n2026-01-01,영어,25\n2026-01-02,수학,40\n",
+        encoding="utf-8",
+    )
+    settings = {
+        "이름": "공부시간",
+        "파일": str(input_path),
+        "날짜열": "날짜",
+        "분류열": "과목",
+        "수치열": "시간",
+        "단위": "분",
+        "최댓값": 600,
+    }
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(config, "설정", lambda: settings)
+
+    main.main()
+
+    with (tmp_path / "결과.csv").open(encoding="utf-8-sig", newline="") as output_file:
+        rows = list(csv.reader(output_file))
+    assert rows == [["분류", "합계"], ["수학", "40"], ["영어", "25"]]
